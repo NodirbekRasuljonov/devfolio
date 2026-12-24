@@ -1,0 +1,101 @@
+name: Release Android to Google Play
+
+# Start it from the Actions tab with "Run workflow", or push a version tag:
+#   git tag v1.0.1 && git push origin v1.0.1
+# A tag goes to internal testing, and the tag becomes the version name.
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Where to release (alpha = closed testing)'
+        type: choice
+        options: [internal, alpha, production]
+        default: internal
+      status:
+        description: 'completed = release it now, draft = finish it in Play Console'
+        type: choice
+        options: [completed, draft]
+        default: completed
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# Two uploads at the same time make Google Play reject one of them.
+concurrency: release-android
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          # Keep this the same as the Flutter version on your computer.
+          flutter-version: '3.50.0'
+          cache: true
+
+      - name: Write signing files
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub secret: $name"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          cat > android/key.properties <<EOF
+          storeFile=$keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Test
+        run: flutter test
+
+      - name: Build app bundle
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(sed -nE 's/^version: *([^+ ]+).*/\1/p' pubspec.yaml)"
+          fi
+          # Google Play needs a higher build number for every upload. Starting above 100
+          # leaves room for the builds uploaded by hand. The run number restarts if this
+          # file is renamed, so raise the 100 if you ever do that.
+          flutter build appbundle --build-name="$version" --build-number="$((100 + GITHUB_RUN_NUMBER))"
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.nodirbekmaqsudjonovich.devfolio
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          tracks: ${{ inputs.track || 'internal' }}
+          status: ${{ inputs.status || 'completed' }}
