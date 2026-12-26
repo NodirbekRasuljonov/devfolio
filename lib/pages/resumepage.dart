@@ -1,6 +1,10 @@
 import 'package:devfolio/const/colors_const.dart' show ColorsConst;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+const String _websiteUrl = 'https://nodirbekrasuljonov.github.io/devfolio/';
+const String _resumePath = 'assets/assets/cv/cv.pdf';
 
 // ignore: non_constant_identifier_names
 Scaffold ResumePage() {
@@ -38,9 +42,17 @@ Scaffold ResumePage() {
           builder: (context) {
             return GestureDetector(
               onTap: () async {
-                final resumeUri = Uri.base.resolve('assets/assets/cv/cv.pdf');
+                // The CV is a file on the website. The mobile app has no web
+                // address of its own, so it needs the full link.
+                final resumeUri = kIsWeb
+                    ? Uri.base.resolve(_resumePath)
+                    : Uri.parse('$_websiteUrl$_resumePath');
                 if (await canLaunchUrl(resumeUri)) {
-                  await launchUrl(resumeUri);
+                  // Use the browser app, which can show or download a PDF.
+                  await launchUrl(
+                    resumeUri,
+                    mode: LaunchMode.externalApplication,
+                  );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -92,19 +104,19 @@ Scaffold ResumePage() {
             ),
             SizedBox(height: 20.0),
             exp(
-              title: "Flutter Developer",
-              comp: "MyGo",
-              duration: "2022 - 2023",
+              title: "Intern Flutter Developer",
+              comp: "MyGo (Remote)",
+              duration: "Oct 2022 – Mar 2023",
               desc:
-                  "Worked on developing and maintaining web applications using Flutter and Dart. Collaborated with cross-functional teams to deliver high-quality software solutions.",
+                  "Developed a regional taxi app for the Uzbek market, similar to Uber and Yandex Taxi. Implemented Bloc and Cubit for state management across the app. Collaborated with UI/UX and backend teams in an agile environment.\n\nStack: Flutter, Dart, Bloc, Cubit, REST API, Git",
             ),
             SizedBox(height: 20.0),
             exp(
               title: "Intern Flutter Developer",
-              comp: "Hilol Nashr",
-              duration: "2022 - 2022",
+              comp: "Hilol-Nashr (On-site)",
+              duration: "Jun 2022 – Jul 2022",
               desc:
-                  "Designed and implemented user interfaces for web applications using React and JavaScript. Optimized application performance and ensured cross-browser compatibility.",
+                  "Built the company's mobile app for the Uzbek Islamic content market. Implemented Provider as the state management solution. Worked with UI/UX and backend teams to deliver features on schedule.\n\nStack: Flutter, Dart, Provider, Firebase, Git",
             ),
             SizedBox(height: 20.0),
             Text(
@@ -118,9 +130,9 @@ Scaffold ResumePage() {
             ),
             SizedBox(height: 20.0),
             edu(
-              title: "Bachelor of Science in Computer Science",
-              uni: "Vistula Group of Universities",
-              duration: "2025 - 2028",
+              title: "Bachelor's Degree in Computer Engineering",
+              uni: "Vistula University, Warsaw, Poland",
+              duration: "2024 – 2027 (in progress)",
             )
           ],
         ),
@@ -135,7 +147,6 @@ Container edu({
   required String duration,
 }) {
   return Container(
-    height: 150.0,
     width: double.infinity,
     decoration: BoxDecoration(
       color: ColorsConst.kCircleColor.withOpacity(0.1),
@@ -143,7 +154,6 @@ Container edu({
     ),
     padding: EdgeInsets.all(20.0),
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -153,6 +163,7 @@ Container edu({
             fontSize: 16.0,
           ),
         ),
+        SizedBox(height: 12.0),
         Text(
           title,
           style: TextStyle(
@@ -161,6 +172,7 @@ Container edu({
             fontWeight: FontWeight.w700,
           ),
         ),
+        SizedBox(height: 8.0),
         Text(
           uni,
           style: TextStyle(
@@ -180,7 +192,6 @@ Container exp({
   required String desc,
 }) {
   return Container(
-    height: 300.0,
     width: double.infinity,
     decoration: BoxDecoration(
       color: ColorsConst.kCircleColor.withOpacity(0.1),
@@ -188,7 +199,6 @@ Container exp({
     ),
     padding: EdgeInsets.all(20.0),
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -198,6 +208,7 @@ Container exp({
             fontSize: 16.0,
           ),
         ),
+        SizedBox(height: 12.0),
         Text(
           title,
           style: TextStyle(
@@ -206,6 +217,7 @@ Container exp({
             fontWeight: FontWeight.w700,
           ),
         ),
+        SizedBox(height: 8.0),
         Text(
           comp,
           style: TextStyle(
@@ -213,7 +225,7 @@ Container exp({
             fontSize: 18.0,
           ),
         ),
-        SizedBox(height: 20.0),
+        SizedBox(height: 16.0),
         Text(
           desc,
           style: TextStyle(

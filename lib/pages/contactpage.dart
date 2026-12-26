@@ -26,6 +26,7 @@ class ContactPage extends StatefulWidget {
 }
 
 class _ContactPageState extends State<ContactPage> {
+  String? nameError;
   String? emailError;
   String? messageError;
   bool isSending = false;
@@ -44,8 +45,13 @@ class _ContactPageState extends State<ContactPage> {
     bool valid = true;
 
     setState(() {
+      nameError = null;
       emailError = null;
       messageError = null;
+      if (name.isEmpty) {
+        nameError = "Name cannot be empty";
+        valid = false;
+      }
       if (email.isEmpty || !validateEmail(email)) {
         emailError = "Please enter a valid email address";
         valid = false;
@@ -395,6 +401,7 @@ class _ContactPageState extends State<ContactPage> {
                       inputController: widget.nameController,
                       label: "FULL NAME",
                       hint: "John Doe",
+                      errorText: nameError,
                     ),
                     SizedBox(height: 20.0),
                     inputs(
